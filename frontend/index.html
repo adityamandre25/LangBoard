@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Langboard — Visual Learning Workspace</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1 class="brand-name">Langboard</h1>
+          <p class="brand-subtitle">Visual Learning Workspace</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="regenerate-btn" class="btn btn-secondary" disabled>
+          Regenerate
+        </button>
+        <button type="button" id="clear-btn" class="btn btn-secondary" disabled>
+          Clear canvas
+        </button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="prompt-panel" aria-label="Topic prompt">
+        <label for="prompt-input" class="prompt-label">
+          What would you like to explore visually?
+        </label>
+        <textarea
+          id="prompt-input"
+          class="prompt-textarea"
+          rows="3"
+          placeholder="Explain photosynthesis, how a four-stroke engine works, or visualize the Fourier transform..."
+        ></textarea>
+
+        <div class="prompt-footer">
+          <div class="example-chips" aria-label="Example prompts">
+            <span class="chips-label">Try:</span>
+            <button type="button" class="chip" data-prompt="Explain photosynthesis with an interactive diagram of light-dependent reactions and the Calvin cycle">Photosynthesis</button>
+            <button type="button" class="chip" data-prompt="Visualize how binary search works step by step on a sorted array">Binary search</button>
+            <button type="button" class="chip" data-prompt="Explain how a four-stroke internal combustion engine works with animated stages">Four-stroke engine</button>
+          </div>
+          <div class="prompt-submit">
+            <span class="shortcut-hint">Ctrl + Enter</span>
+            <button type="button" id="generate-btn" class="btn btn-primary">
+              Generate
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <div id="error-banner" class="error-banner" role="alert" hidden>
+        <span id="error-message"></span>
+        <button type="button" id="dismiss-error-btn" class="error-dismiss" aria-label="Dismiss error">&times;</button>
+      </div>
+
+      <section class="canvas-wrapper" aria-label="Visual learning canvas">
+        <div id="empty-state" class="canvas-empty">
+          <div class="empty-illustration" aria-hidden="true">
+            <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+              <rect x="6" y="10" width="36" height="28" rx="4" stroke="#827B70" stroke-width="1.5"/>
+              <path d="M13 30L20 22L26 27L32 19L36 24" stroke="#49382C" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="17" cy="18" r="2.2" fill="#827B70"/>
+            </svg>
+          </div>
+          <h2>Your visual canvas is ready</h2>
+          <p>Enter any concept above and Langboard will craft an interactive diagram, flowchart, or visual lesson right here.</p>
+        </div>
+
+        <div id="loading-overlay" class="canvas-loading" hidden aria-live="polite">
+          <div class="loader-ring" aria-hidden="true"></div>
+          <p class="loading-title">Crafting your visual experience...</p>
+          <p class="loading-subtitle">Designing diagrams, layout, and interactive elements</p>
+        </div>
+
+        <iframe
+          id="canvas-frame"
+          class="canvas-frame"
+          title="Generated visual learning content"
+          sandbox="allow-scripts"
+          hidden
+        ></iframe>
+      </section>
+    </main>
+  </div>
+
+  <script src="/script.js"></script>
+</body>
+</html>
