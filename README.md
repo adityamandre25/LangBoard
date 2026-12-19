@@ -1,39 +1,51 @@
 # Langboard
 
-An AI-powered visual learning workspace built with Go (Echo), the Gemini API, and a warm-cream HTML/CSS/JavaScript frontend.
+An AI-powered visual learning workspace built with **Go (Echo)**, the **Google Gemini API**, and a warm-cream vanilla **HTML/CSS/JavaScript** frontend.
 
 Enter any topic or concept, and Langboard asks Gemini to generate a complete, self-contained HTML5 visual experience—with inline SVG diagrams, flowcharts, illustrated cards, and interactive animations—and renders it directly inside a sandboxed `<iframe>` canvas.
+
+---
+
+## Features
+
+- **Interactive Visual Generation:** Turns natural-language prompts into self-contained HTML5/SVG/CSS/JS learning experiences.
+- **Sandboxed Rendering:** Executes generated visuals inside `<iframe sandbox="allow-scripts">` via `srcdoc`, keeping scripts isolated from the host application DOM.
+- **Clean HTML Enforcement:** Automatically strips accidental Markdown code fences and validates HTML structure before returning responses.
+- **Warm-Cream Workspace UI:** Keyboard shortcuts (`Ctrl + Enter` / `Cmd + Enter`), quick-try example chips, **Generate**, **Regenerate**, and **Clear canvas** controls, plus loading and error banners.
+- **Standard Go Project Layout:** Organized with `cmd/`, `internal/`, `frontend/`, and `docs/` for clean separation of concerns.
 
 ## Project Structure
 
 ```text
 langboard/
-├── backend/
-│   ├── go.mod          # Go module (github.com/labstack/echo/v4)
-│   ├── go.sum
-│   ├── main.go         # Echo HTTP server, .env loader, API routes, static serving
-│   └── gemini.go       # Gemini REST API client and HTML cleanup/validation
-├── frontend/
-│   ├── index.html      # Workspace UI and sandboxed iframe canvas
-│   ├── style.css       # Warm-cream theme styling
-│   └── script.js       # Prompt handling, API requests, and iframe rendering
-├── .env                # Local environment variables (gitignored)
-├── .env.example        # Environment variable template
-└── .gitignore
+├── cmd/
+│   └── langboard/
+│       └── main.go             # Application entrypoint
+├── internal/
+│   ├── config/                 # Environment & .env configuration
+│   ├── gemini/                 # Gemini REST client & HTML sanitizer
+│   └── server/                 # Echo HTTP server & API handlers
+├── frontend/                   # Static workspace UI (HTML, CSS, JS)
+├── docs/
+│   ├── api.md                  # API reference
+│   ├── architecture.md         # Architecture & security model
+│   └── building.md             # Build & deployment instructions
+├── .env.example                # Environment variable template
+├── go.mod
+├── go.sum
+├── LICENSE                     # MIT License
+└── README.md
 ```
 
-## Tech Stack
+## Quick Start
 
-- **Backend:** Go + [Echo v4](https://echo.labstack.com/)
-- **AI:** Google Gemini `generateContent` REST API (default model: `gemini-2.5-flash`)
-- **Frontend:** Vanilla HTML, CSS, and JavaScript
-- **Rendering:** Sandboxed `<iframe sandbox="allow-scripts">` via `srcdoc`
+### 1. Configure Environment
 
-## Getting Started
+Copy `.env.example` to `.env` and set your `GEMINI_API_KEY`:
 
-### 1. Configure Environment Variables
-
-Add your Gemini API key to `.env` (or copy `.env.example` to `.env`):
+```powershell
+Copy-Item .env.example .env
+```
 
 ```env
 GEMINI_API_KEY=your_gemini_api_key_here
@@ -41,30 +53,35 @@ GEMINI_MODEL=gemini-2.5-flash
 PORT=8080
 ```
 
-The backend automatically reads `.env` on startup (and respects any variables already set in your shell environment).
-
 ### 2. Run the Application
 
-The Echo backend serves both the `/api/*` endpoints and the `frontend/` static files:
-
 ```powershell
-cd backend
-go run .
+go run ./cmd/langboard
 ```
 
-Then open [http://localhost:8080](http://localhost:8080) in your browser.
+Open [http://localhost:8080](http://localhost:8080) in your browser.
 
-## API Endpoints
+### 3. Build & Test
 
-- `GET /api/health` — Returns server status and whether `GEMINI_API_KEY` is configured:
-  ```json
-  { "status": "ok", "configured": true }
-  ```
-- `POST /api/generate` — Accepts `{ "prompt": "..." }` and returns `{ "html": "..." }` on success or `{ "error": "..." }` on failure.
+```powershell
+go test ./...
+go build -o bin/langboard.exe ./cmd/langboard
+```
 
-## Features & Design
+See [docs/building.md](docs/building.md) for cross-compilation, configuration details, and production notes.
 
-- **Warm Cream Palette:** `#F5F0E6` background, `#FFFCF5` canvas, `#292720` primary text, `#827B70` secondary text, `#E5DED0` borders, and `#49382C` buttons.
-- **Workspace Controls:** Prompt textarea with `Ctrl + Enter` / `Cmd + Enter` shortcut, quick-try example chips, **Generate**, **Regenerate**, and **Clear canvas** buttons, plus loading and error states.
-- **Sandboxed Rendering:** Generated HTML/CSS/JS runs inside `<iframe sandbox="allow-scripts">` using `srcdoc` so scripts can animate and respond to interactions without accessing the main application DOM.
-- **Clean HTML Enforcement:** `cleanGeneratedHTML` in `backend/gemini.go` strips accidental Markdown code fences (` ```html ... ``` `) and validates that the output is HTML before returning it.
+## Documentation
+
+- [Building & Running](docs/building.md) — Prerequisites, environment variables, testing, and binary builds
+- [Architecture](docs/architecture.md) — Package layout, request lifecycle, and sandbox security model
+- [API Reference](docs/api.md) — `GET /api/health` and `POST /api/generate` specifications
+
+## Tech Stack
+
+- **Backend:** Go 1.27 + [Echo v4](https://echo.labstack.com/)
+- **AI:** Google Gemini `generateContent` REST API (default: `gemini-2.5-flash`)
+- **Frontend:** Vanilla HTML5, CSS3, and JavaScript
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).

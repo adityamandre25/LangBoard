@@ -1,4 +1,4 @@
-package main
+package gemini
 
 import (
 	"bytes"
@@ -8,17 +8,16 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"os"
 	"strings"
 	"time"
 )
 
 const (
-	defaultGeminiBaseURL = "https://generativelanguage.googleapis.com/v1beta"
-	defaultGeminiModel   = "gemini-2.5-flash"
+	defaultBaseURL = "https://generativelanguage.googleapis.com/v1beta"
+	defaultModel   = "gemini-2.5-flash"
 )
 
-const geminiSystemInstruction = `You are an expert educational visual designer and front-end engineer.
+const systemInstruction = `You are an expert educational visual designer and front-end engineer.
 Your task is to transform the user's topic or prompt into a complete, standalone, interactive HTML5 visual learning experience.
 
 Requirements:
@@ -28,54 +27,57 @@ Requirements:
 4. Make the layout responsive so it looks great at any viewport width, with clear typography, generous spacing, and high-contrast readable text on a clean light/ivory canvas (#FFFCF5 or #FFFFFF).
 5. Do NOT return plain text, Markdown, explanations outside the HTML, or wrap the output in markdown code fences like ` + "```html" + ` or ` + "```" + `.`
 
-var errMissingAPIKey = errors.New("GEMINI_API_KEY environment variable is not set")
+// ErrMissingAPIKey is returned when GEMINI_API_KEY is not configured.
+var ErrMissingAPIKey = errors.New("GEMINI_API_KEY environment variable is not set")
 
-type GeminiClient struct {
+// Client communicates with the Google Gemini generateContent REST API.
+type Client struct {
 	APIKey     string
 	Model      string
 	BaseURL    string
 	HTTPClient *http.Client
 }
 
-func NewGeminiClientFromEnv() *GeminiClient {
-	model := strings.TrimSpace(os.Getenv("GEMINI_MODEL"))
-	if model == "" {
-		model = defaultGeminiModel
+// NewClient constructs a Gemini API client with sensible defaults.
+func NewClient(apiKey, model string) *Client {
+	m := strings.TrimSpace(model)
+	if m == "" {
+		m = defaultModel
 	}
-	return &GeminiClient{
-		APIKey:  strings.TrimSpace(os.Getenv("GEMINI_API_KEY")),
-		Model:   model,
-		BaseURL: defaultGeminiBaseURL,
+	return &Client{
+		APIKey:  strings.TrimSpace(apiKey),
+		Model:   m,
+		BaseURL: defaultBaseURL,
 		HTTPClient: &http.Client{
 			Timeout: 90 * time.Second,
 		},
 	}
 }
 
-type geminiRequest struct {
-	SystemInstruction *geminiContent       `json:"systemInstruction,omitempty"`
-	Contents          []geminiContent      `json:"contents"`
-	GenerationConfig  *geminiGenerationCfg `json:"generationConfig,omitempty"`
+type generateRequest struct {
+	SystemInstruction *content       `json:"systemInstruction,omitempty"`
+	Contents          []content      `json:"contents"`
+	GenerationConfig  *generationCfg `json:"generationConfig,omitempty"`
 }
 
-type geminiContent struct {
-	Role  string       `json:"role,omitempty"`
-	Parts []geminiPart `json:"parts"`
+type content struct {
+	Role  string `json:"role,omitempty"`
+	Parts []part `json:"parts"`
 }
 
-type geminiPart struct {
+type part struct {
 	Text string `json:"text"`
 }
 
-type geminiGenerationCfg struct {
+type generationCfg struct {
 	Temperature     float64 `json:"temperature,omitempty"`
 	MaxOutputTokens int     `json:"maxOutputTokens,omitempty"`
 }
 
-type geminiResponse struct {
+type generateResponse struct {
 	Candidates []struct {
 		Content struct {
-			Parts []geminiPart `json:"parts"`
+			Parts []part `json:"parts"`
 		} `json:"content"`
 		FinishReason string `json:"finishReason"`
 	} `json:"candidates"`
@@ -89,22 +91,23 @@ type geminiResponse struct {
 	} `json:"error,omitempty"`
 }
 
-func (c *GeminiClient) GenerateVisualHTML(ctx context.Context, prompt string) (string, error) {
+// GenerateVisualHTML requests a self-contained HTML5 visual learning page for the given prompt.
+func (c *Client) GenerateVisualHTML(ctx context.Context, prompt string) (string, error) {
 	if strings.TrimSpace(c.APIKey) == "" {
-		return "", errMissingAPIKey
+		return "", ErrMissingAPIKey
 	}
 
-	reqBody := geminiRequest{
-		SystemInstruction: &geminiContent{
-			Parts: []geminiPart{{Text: geminiSystemInstruction}},
+	reqBody := generateRequest{
+		SystemInstruction: &content{
+			Parts: []part{{Text: systemInstruction}},
 		},
-		Contents: []geminiContent{
+		Contents: []content{
 			{
 				Role:  "user",
-				Parts: []geminiPart{{Text: prompt}},
+				Parts: []part{{Text: prompt}},
 			},
 		},
-		GenerationConfig: &geminiGenerationCfg{
+		GenerationConfig: &generationCfg{
 			Temperature:     0.7,
 			MaxOutputTokens: 16384,
 		},
@@ -134,7 +137,7 @@ func (c *GeminiClient) GenerateVisualHTML(ctx context.Context, prompt string) (s
 		return "", fmt.Errorf("read gemini response: %w", err)
 	}
 
-	var parsed geminiResponse
+	var parsed generateResponse
 	if err := json.Unmarshal(body, &parsed); err != nil {
 		if resp.StatusCode >= 400 {
 			return "", fmt.Errorf("gemini api returned status %d", resp.StatusCode)
@@ -156,15 +159,11 @@ func (c *GeminiClient) GenerateVisualHTML(ctx context.Context, prompt string) (s
 	}
 
 	var combined strings.Builder
-	for _, part := range parsed.Candidates[0].Content.Parts {
-		combined.WriteString(part.Text)
+	for _, p := range parsed.Candidates[0].Content.Parts {
+		combined.WriteString(p.Text)
 	}
 
-	html, err := cleanGeneratedHTML(combined.String())
-	if err != nil {
-		return "", err
-	}
-	return html, nil
+	return cleanGeneratedHTML(combined.String())
 }
 
 func cleanGeneratedHTML(raw string) (string, error) {

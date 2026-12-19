@@ -1,4 +1,5 @@
 # Binaries and build outputs
+bin/
 *.exe
 *.exe~
 *.dll
@@ -6,7 +7,7 @@
 *.dylib
 *.test
 *.out
-langboard
+/langboard
 
 # Environment variables and secrets
 .env
